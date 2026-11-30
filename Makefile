@@ -19,13 +19,14 @@ check-quint:
 	  "quint/srfi226_marks_dynamic_unwind_and_immediate_smp.qnt:allInvs:test" \
 	  "quint/call_in_continuation_and_resume_throw_smp.qnt:allInvs:test" \
 	  "quint/mc_prefix_relativize_and_rebase_smp.qnt:allInvs:test" \
-	  "quint/transactional_continuation_barrier_smp.qnt:allInvs:test"; do \
+	  "quint/transactional_continuation_barrier_smp.qnt:allInvs:test" \
+	  "quint/denv_relativize_and_rebase_smp.qnt:allInvs:test"; do \
 	  f=$${spec%%:*}; rest=$${spec#*:}; inv=$${rest%%:*}; mode=$${rest#*:}; \
 	  echo "[quint] $$f (invariant=$$inv)"; \
 	  if [ "$$mode" = "test" ]; then $(QUINT) test "$$f"; fi; \
 	  $(QUINT) run --verbosity=1 --max-samples=$(QUINT_RUNS) --invariant="$$inv" "$$f"; \
 	done
-	@echo "[quint] 9/9 models verified cleanly"
+	@echo "[quint] 10/10 models verified cleanly"
 
 check-lean:
 	@set -e; \
@@ -33,11 +34,12 @@ check-lean:
 	  lean4/Srfi226BarrierFullExtentAndOneshotPrecheckRefinement.lean \
 	  lean4/CallInContinuationAndResumeThrowRefinement.lean \
 	  lean4/McPrefixRelativizeAndRebaseRefinement.lean \
-	  lean4/TransactionalContinuationBarrierRefinement.lean; do \
+	  lean4/TransactionalContinuationBarrierRefinement.lean \
+	  lean4/DenvRelativizeAndRebaseRefinement.lean; do \
 	  echo "[lean4] verifying $$f"; \
 	  $(LEAN) "$$f"; \
 	done
-	@echo "[lean4] 4/4 refinement proof modules verified cleanly (0 sorry)"
+	@echo "[lean4] 5/5 refinement proof modules verified cleanly (0 sorry)"
 
 check-cbmc:
 	@set -e; \
@@ -49,11 +51,12 @@ check-cbmc:
 	  srfi226-marks-dynamic-unwind-smp \
 	  call-in-continuation-resume-throw-smp \
 	  mc-prefix-rebase-smp \
-	  transactional-continuation-barrier-smp; do \
+	  transactional-continuation-barrier-smp \
+	  denv-rebase-oneshot-smp; do \
 	  echo "[cbmc --mm pso] cbmc/$$d/harness.c"; \
 	  $(CBMC) --mm pso --unwind 8 --verbosity 4 "cbmc/$$d/harness.c"; \
 	done
-	@echo "[cbmc] 8/8 PSO harnesses verified cleanly"
+	@echo "[cbmc] 9/9 PSO harnesses verified cleanly"
 
 check-mutants:
 	@set -e; \
@@ -90,6 +93,9 @@ check-mutants:
 	for m in MUTANT_BARRIER_USES_DYNWIND_DUP_PUSH MUTANT_BARRIER_UNWINDS_BEFORE_TARGET_BEFORE MUTANT_BARRIER_LEAKS_ON_REPLAY_EXC_OUTSIDE MUTANT_BARRIER_POPS_BEFORE_INNER_DW_AFTER; do \
 	  check_m cbmc/transactional-continuation-barrier-smp/harness.c "$$m"; \
 	done; \
-	echo "[mutants] $$caught/32 negative mutants caught cleanly"
+	for m in MUTANT_LEAK_CAPTURE_OUTER_DENV MUTANT_DROP_INNER_DENV_DELTA MUTANT_RETAIN_DENV_DELTA_ON_CONSUME MUTANT_MUTATE_SHARED_DENV_IN_PLACE; do \
+	  check_m cbmc/denv-rebase-oneshot-smp/harness.c "$$m"; \
+	done; \
+	echo "[mutants] $$caught/36 negative mutants caught cleanly"
 
 .PHONY: check check-quint check-lean check-cbmc check-mutants

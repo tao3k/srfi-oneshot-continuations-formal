@@ -14,9 +14,9 @@ It is intentionally separated from both:
   this repository focused strictly on delimited and one-shot continuation
   semantics for independent SRFI review.
 
-* Verification Layers (21 Self-Contained Artifacts, < 150 KB)
+* Verification Layers (24 Self-Contained Artifacts, < 200 KB)
 
-** 1. Quint Trace & Invariant Models (=quint/=, 9 models)
+** 1. Quint Trace & Invariant Models (=quint/=, 10 models)
 
 | Model                                                      | Invariant / Scope                                                                         |
 |------------------------------------------------------------+-------------------------------------------------------------------------------------------|
@@ -29,8 +29,9 @@ It is intentionally separated from both:
 | =call_in_continuation_and_resume_throw_smp.qnt=            | =call-in-continuation= / exception injection pre-CAS preservation & multi-shot replay      |
 | =mc_prefix_relativize_and_rebase_smp.qnt=                  | Inner-prompt prefix relativization & rebasing for marks, handlers, and barriers            |
 | =transactional_continuation_barrier_smp.qnt=               | Native continuation-barrier linearity across composable replays and nested exceptions      |
+| =denv_relativize_and_rebase_smp.qnt=                       | Delimited =parameterize= relativization, cross-extent rebasing, and one-shot delta clear   |
 
-** 2. Lean 4 Mechanized Refinement Proofs (=lean4/=, 4 modules, 0 =sorry=)
+** 2. Lean 4 Mechanized Refinement Proofs (=lean4/=, 5 modules, 0 =sorry=)
 
 | Module                                                       | Proven Theorems                                                                         |
 |--------------------------------------------------------------+-----------------------------------------------------------------------------------------|
@@ -38,12 +39,13 @@ It is intentionally separated from both:
 | =CallInContinuationAndResumeThrowRefinement.lean=            | Pre-CAS =call-in-continuation= preservation, exact cleanup accounting, multi-shot safety |
 | =McPrefixRelativizeAndRebaseRefinement.lean=                 | Prefix relativization/rebasing purity and resumer barrier/mark/handler isolation        |
 | =TransactionalContinuationBarrierRefinement.lean=            | Exact barrier linearity, before-thunk protection, zero post-barrier poisoning           |
+| =DenvRelativizeAndRebaseRefinement.lean=                     | Delimited parameterization outer exclusion, inner preservation, and delta space safety   |
 
-** 3. CBMC Weak-Memory (=--mm pso=) Harnesses & 32 Negative Mutants (=cbmc/=, 8 harnesses)
+** 3. CBMC Weak-Memory (=--mm pso=) Harnesses & 36 Negative Mutants (=cbmc/=, 9 harnesses)
 
 Each harness under =cbmc/*/harness.c= verifies C11/C23 acquire-release atomic
 ordering and DRF-0 safety under Partial Store Order (=--mm pso=), together with
-4 injected negative mutants per harness (32 total) confirming every violation
+4 injected negative mutants per harness (36 total) confirming every violation
 class is actively caught.
 
 * Reproducing All Verification Checks

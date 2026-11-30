@@ -18,7 +18,7 @@ jobs:
           node-version: "20"
       - name: Install Quint
         run: npm install -g @informalsystems/quint
-      - name: Run all 9 Quint models
+      - name: Run all 10 Quint models
         run: make check-quint
 
   lean4:
@@ -29,7 +29,7 @@ jobs:
         run: |
           curl https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -sSf | sh -s -- -y --default-toolchain leanprover/lean4:stable
           echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
-      - name: Verify all 4 Lean 4 refinement proofs
+      - name: Verify all 5 Lean 4 refinement proofs
         run: make check-lean
 
   cbmc:
@@ -40,5 +40,5 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y cbmc
-      - name: Run all 8 CBMC PSO harnesses and 32 negative mutants
+      - name: Run all 9 CBMC PSO harnesses and 36 negative mutants
         run: make check-cbmc check-mutants
