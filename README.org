@@ -1,0 +1,67 @@
+#+TITLE: Formal Verification Suite for SRFI Draft: Concurrent One-Shot Delimited Continuations
+
+* Overview
+
+This standalone repository contains the scoped, self-contained formal
+verification suite accompanying the pre-submission SRFI draft
+[[https://github.com/tao3k/srfi-oneshot-continuations][srfi-oneshot-continuations]]
+and the Gambit-SMP native =(srfi 226)= implementation.
+
+It is intentionally separated from both:
+- the pure-Scheme SRFI specification repository (=srfi-oneshot-continuations=),
+  keeping the SRFI repository lightweight and submodule-free; and
+- broader runtime verification models (GC, fiber schedulers, actors), keeping
+  this repository focused strictly on delimited and one-shot continuation
+  semantics for independent SRFI review.
+
+* Verification Layers (21 Self-Contained Artifacts, < 150 KB)
+
+** 1. Quint Trace & Invariant Models (=quint/=, 9 models)
+
+| Model                                                      | Invariant / Scope                                                                         |
+|------------------------------------------------------------+-------------------------------------------------------------------------------------------|
+| =srfi226_lockfree_oneshot_smp.qnt=                         | Lock-free 3-state atomic lifecycle (=LIVE/CONSUMED/MULTISHOT=), freeze-on-capture, reclaim |
+| =srfi226_barrier_full_extent_and_oneshot_precheck_smp.qnt= | Pre-CAS prompt & barrier validation, exact LCA unwind/restore diff, space-safe clearing    |
+| =srfi226_transactional_wind_and_oneshot_clear_smp.qnt=     | Transactional =dynamic-wind= unwinding, exclusive consume-vs-promote slot clearing         |
+| =srfi226_noncomp_barrier_and_graft_carrier_smp.qnt=        | Non-composable barrier preservation, cross-carrier graft landing, prompt availability      |
+| =srfi226_raw_call1cc_transactional_restore_smp.qnt=        | Unprompted =call/1cc= transactional restoration without zombie frames or barrier bypass    |
+| =srfi226_marks_dynamic_unwind_and_immediate_smp.qnt=       | Continuation marks dynamic unwinding, tail replacement, immediate-mark tail check          |
+| =call_in_continuation_and_resume_throw_smp.qnt=            | =call-in-continuation= / exception injection pre-CAS preservation & multi-shot replay      |
+| =mc_prefix_relativize_and_rebase_smp.qnt=                  | Inner-prompt prefix relativization & rebasing for marks, handlers, and barriers            |
+| =transactional_continuation_barrier_smp.qnt=               | Native continuation-barrier linearity across composable replays and nested exceptions      |
+
+** 2. Lean 4 Mechanized Refinement Proofs (=lean4/=, 4 modules, 0 =sorry=)
+
+| Module                                                       | Proven Theorems                                                                         |
+|--------------------------------------------------------------+-----------------------------------------------------------------------------------------|
+| =Srfi226BarrierFullExtentAndOneshotPrecheckRefinement.lean=  | Exact LCA diff, non-destructive pre-CAS validation, at-most-once unpromoted consumption |
+| =CallInContinuationAndResumeThrowRefinement.lean=            | Pre-CAS =call-in-continuation= preservation, exact cleanup accounting, multi-shot safety |
+| =McPrefixRelativizeAndRebaseRefinement.lean=                 | Prefix relativization/rebasing purity and resumer barrier/mark/handler isolation        |
+| =TransactionalContinuationBarrierRefinement.lean=            | Exact barrier linearity, before-thunk protection, zero post-barrier poisoning           |
+
+** 3. CBMC Weak-Memory (=--mm pso=) Harnesses & 32 Negative Mutants (=cbmc/=, 8 harnesses)
+
+Each harness under =cbmc/*/harness.c= verifies C11/C23 acquire-release atomic
+ordering and DRF-0 safety under Partial Store Order (=--mm pso=), together with
+4 injected negative mutants per harness (32 total) confirming every violation
+class is actively caught.
+
+* Reproducing All Verification Checks
+
+#+begin_src sh
+make check
+#+end_src
+
+Individual layers:
+
+#+begin_src sh
+make check-quint
+make check-lean
+make check-cbmc
+make check-mutants
+#+end_src
+
+* License
+
+MIT License. Copyright (c) 2026 Guangtao / Gambit/Gerbil Contributors.
+See [[file:LICENSES/MIT.txt][LICENSES/MIT.txt]].
